@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0,
+                   maximum-scale=1.0, user-scalable=no">
+
+    <title>Pair Information Game</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Helvetica Neue",
+                "Hiragino Kaku Gothic ProN",
+                "Yu Gothic",
+                sans-serif;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        body {
+            min-height: 100vh;
+        }
+
+        button {
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .screen {
+            width: 100%;
+            max-width: 600px;
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* -------------------------
+           Start Screen
+        ------------------------- */
+
+        #startScreen {
+            justify-content: center;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .role-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .role-button {
+            width: 100%;
+            min-height: 80px;
+            border: none;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .role-button:active {
+            transform: scale(0.98);
+        }
+
+        /* -------------------------
+           Game Screen
+        ------------------------- */
+
+        #gameScreen {
+            display: none;
+        }
+
+        .top-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .role-label {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .question-number {
+            font-size: 15px;
+            color: #666;
+        }
+
+        .instruction {
+            text-align: center;
+            font-size: 17px;
+            font-weight: bold;
+            margin: 10px 0 24px;
+        }
+
+        /* -------------------------
+           Information
+        ------------------------- */
+
+        .information-box {
+            background: white;
+            border-radius: 16px;
+            padding: 22px;
+            font-size: 19px;
+            line-height: 1.7;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+            white-space: pre-wrap;
+        }
+
+        /* -------------------------
+           Choices
+        ------------------------- */
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .choice {
+            width: 100%;
+            min-height: 90px;
+            padding: 18px;
+            border: 3px solid transparent;
+            border-radius: 16px;
+            background: white;
+            font-size: 19px;
+            line-height: 1.5;
+            text-align: left;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+        }
+
+        .choice:active {
+            transform: scale(0.99);
+        }
+
+        /*
+         * 選択中のハイライト
+         */
+        .choice.selected {
+            border-color: #222;
+            background: #e8e8e8;
+        }
+
+        /* -------------------------
+           Feedback
+        ------------------------- */
+
+        .feedback {
+            min-height: 30px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .feedback.correct {
+            color: #16803c;
+        }
+
+        .feedback.incorrect {
+            color: #c62828;
+        }
+
+        /* -------------------------
+           Navigation
+        ------------------------- */
+
+        .navigation {
+            margin-top: auto;
+            display: flex;
+            gap: 12px;
+            padding-top: 20px;
+        }
+
+        .nav-button {
+            flex: 1;
+            min-height: 58px;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .back-button {
+            background: #ddd;
+            color: #222;
+        }
+
+        .next-button {
+            background: #222;
+            color: white;
+        }
+
+        .nav-button:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        /* -------------------------
+           Loading / Error
+        ------------------------- */
+
+        .message {
+            text-align: center;
+            margin-top: 40px;
+            line-height: 1.7;
+        }
+
+        /* -------------------------
+           Small screens
+        ------------------------- */
+
+        @media (max-width: 380px) {
+
+            .screen {
+                padding: 18px 14px;
+            }
+
+            .title {
+                font-size: 25px;
+            }
+
+            .information-box,
+            .choice {
+                font-size: 17px;
+            }
+
+            .choice {
+                min-height: 80px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =========================
+         Start Screen
+    ========================== -->
+
+    <div id="startScreen" class="screen">
+
+        <h1 class="title">Pair Game</h1>
+
+        <p class="subtitle">
+            Person A または Person B を選択してください。
+        </p>
+
+        <div class="role-buttons">
+
+            <button
+                class="role-button"
+                onclick="startGame('A')">
+                Person A
+            </button>
+
+            <button
+                class="role-button"
+                onclick="startGame('B')">
+                Person B
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         Game Screen
+    ========================== -->
+
+    <div id="gameScreen" class="screen">
+
+        <div class="top-area">
+
+            <div id="roleLabel" class="role-label">
+                Person A
+            </div>
+
+            <div id="questionNumber" class="question-number">
+                Question 1
+            </div>
+
+        </div>
+
+        <div id="instruction" class="instruction"></div>
+
+        <!-- 情報を持っている側 -->
+        <div id="informationArea"></div>
+
+        <!-- 回答する側 -->
+        <div id="choiceArea" class="choices"></div>
+
+        <div id="feedback" class="feedback"></div>
+
+        <div class="navigation">
+
+            <button
+                id="backButton"
+                class="nav-button back-button"
+                onclick="goBack()">
+                戻る
+            </button>
+
+            <button
+                id="nextButton"
+                class="nav-button next-button"
+                onclick="goNext()">
+                次へ
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        /* ==========================================
+           Game Data
+        ========================================== */
+
+        let questions = [];
+        let answers = [];
+
+        let playerRole = null;
+
+        /*
+         * 現在の問題番号
+         *
+         * 0 = Question 1
+         * 1 = Question 2
+         * ...
+         */
+        let currentQuestion = 0;
+
+        /*
+         * 現在選択している選択肢
+         *
+         * null = まだ選択していない
+         * 0 = choice1
+         * 1 = choice2
+         */
+        let selectedChoice = null;
+
+        /*
+         * 問題を読み込んだかどうか
+         */
+        let dataLoaded = false;
+
+
+        /* ==========================================
+           CSV Parser
+        ========================================== */
+
+        function parseCSV(text) {
+
+            const rows = [];
+            let row = [];
+            let cell = "";
+            let insideQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+
+                const char = text[i];
+                const next = text[i + 1];
+
+                if (char === '"' && insideQuotes && next === '"') {
+
+                    cell += '"';
+                    i++;
+                    continue;
+                }
+
+                if (char === '"') {
+
+                    insideQuotes = !insideQuotes;
+                    continue;
+                }
+
+                if (char === "," && !insideQuotes) {
+
+                    row.push(cell);
+                    cell = "";
+                    continue;
+                }
+
+                if ((char === "\n" || char === "\r") && !insideQuotes) {
+
+                    if (char === "\r" && next === "\n") {
+                        i++;
+                    }
+
+                    row.push(cell);
+
+                    if (row.some(value => value.trim() !== "")) {
+                        rows.push(row);
+                    }
+
+                    row = [];
+                    cell = "";
+
+                    continue;
+                }
+
+                cell += char;
+            }
+
+            if (cell !== "" || row.length > 0) {
+
+                row.push(cell);
+
+                if (row.some(value => value.trim() !== "")) {
+                    rows.push(row);
+                }
+            }
+
+            if (rows.length === 0) {
+                return [];
+            }
+
+            const headers = rows[0].map(header =>
+                header.trim()
+            );
+
+            return rows.slice(1).map(row => {
+
+                const object = {};
+
+                headers.forEach((header, index) => {
+                    object[header] =
+                        row[index] !== undefined
+                            ? row[index].trim()
+                            : "";
+                });
+
+                return object;
+            });
+        }
+
+
+        /* ==========================================
+           Load CSV
+        ========================================== */
+
+        async function loadData() {
+
+            try {
+
+                const questionsResponse =
+                    await fetch("questions.csv");
+
+                const answersResponse =
+                    await fetch("answers.csv");
+
+                if (!questionsResponse.ok) {
+                    throw new Error(
+                        "questions.csvを読み込めませんでした。"
+                    );
+                }
+
+                if (!answersResponse.ok) {
+                    throw new Error(
+                        "answers.csvを読み込めませんでした。"
+                    );
+                }
+
+                const questionsText =
+                    await questionsResponse.text();
+
+                const answersText =
+                    await answersResponse.text();
+
+                questions =
+                    parseCSV(questionsText);
+
+                answers =
+                    parseCSV(answersText);
+
+                if (questions.length === 0) {
+                    throw new Error(
+                        "questions.csvに問題がありません。"
+                    );
+                }
+
+                if (answers.length === 0) {
+                    throw new Error(
+                        "answers.csvに選択肢がありません。"
+                    );
+                }
+
+                dataLoaded = true;
+
+            } catch (error) {
+
+                console.error(error);
+
+                document.getElementById(
+                    "startScreen"
+                ).innerHTML = `
+                    <div class="message">
+                        <h2>データを読み込めませんでした</h2>
+                        <p>
+                            questions.csv と answers.csv が
+                            index.html と同じ場所にあるか確認してください。
+                        </p>
+                        <p>
+                            ${error.message}
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+
+        /* ==========================================
+           Start Game
+        ========================================== */
+
+        function startGame(role) {
+
+            if (!dataLoaded) {
+
+                alert(
+                    "問題データを読み込んでいます。少し待ってください。"
+                );
+
+                return;
+            }
+
+            playerRole = role;
+
+            currentQuestion = 0;
+
+            selectedChoice = null;
+
+            document.getElementById(
+                "startScreen"
+            ).style.display = "none";
+
+            document.getElementById(
+                "gameScreen"
+            ).style.display = "flex";
+
+            renderQuestion();
+        }
+
+
+        /* ==========================================
+           Get Current Data
+        ========================================== */
+
+        function getCurrentQuestion() {
+
+            return questions[currentQuestion];
+        }
+
+
+        function getCurrentAnswer() {
+
+            const question =
+                getCurrentQuestion();
+
+            return answers.find(
+                answer =>
+                    answer.id === question.id
+            );
+        }
+
+
+        /* ==========================================
+           Render Question
+        ========================================== */
+
+        function renderQuestion() {
+
+            const question =
+                getCurrentQuestion();
+
+            const answer =
+                getCurrentAnswer();
+
+            if (!question || !answer) {
+                return;
+            }
+
+            selectedChoice = null;
+
+            document.getElementById(
+                "roleLabel"
+            ).textContent =
+                "Person " + playerRole;
+
+            document.getElementById(
+                "questionNumber"
+            ).textContent =
+                "Question " +
+                (currentQuestion + 1);
+
+            const isAnswerer =
+                question.answerRole === playerRole;
+
+
+            /* -------------------------
+               Instruction
+            ------------------------- */
+
+            const instruction =
+                document.getElementById(
+                    "instruction"
+                );
+
+            if (isAnswerer) {
+
+                instruction.textContent =
+                    "相手から聞いた情報をもとに、正しい文章を選んでください。";
+
+            } else {
+
+                instruction.textContent =
+                    "この情報を相手に伝えてください。";
+
+            }
+
+
+            /* -------------------------
+               Information
+            ------------------------- */
+
+            const informationArea =
+                document.getElementById(
+                    "informationArea"
+                );
+
+            informationArea.innerHTML = "";
+
+            let informationText = "";
+
+            if (playerRole === "A") {
+
+                informationText =
+                    question.A_info;
+
+            } else {
+
+                informationText =
+                    question.B_info;
+
+            }
+
+            if (!isAnswerer) {
+
+                const box =
+                    document.createElement("div");
+
+                box.className =
+                    "information-box";
+
+                box.textContent =
+                    informationText;
+
+                informationArea.appendChild(box);
+
+            }
+
+
+            /* -------------------------
+               Choices
+            ------------------------- */
+
+            const choiceArea =
+                document.getElementById(
+                    "choiceArea"
+                );
+
+            choiceArea.innerHTML = "";
+
+            if (isAnswerer) {
+
+                createChoiceButton(
+                    answer.choice1,
+                    0,
+                    choiceArea
+                );
+
+                createChoiceButton(
+                    answer.choice2,
+                    1,
+                    choiceArea
+                );
+            }
+
+
+            /* -------------------------
+               Feedback
+            ------------------------- */
+
+            const feedback =
+                document.getElementById(
+                    "feedback"
+                );
+
+            feedback.textContent = "";
+
+            feedback.className =
+                "feedback";
+
+
+            /* -------------------------
+               Buttons
+            ------------------------- */
+
+            const nextButton =
+                document.getElementById(
+                    "nextButton"
+                );
+
+            if (isAnswerer) {
+
+                nextButton.disabled = true;
+
+            } else {
+
+                nextButton.disabled = false;
+
+            }
+
+
+            const backButton =
+                document.getElementById(
+                    "backButton"
+                );
+
+            /*
+             * Question 1では戻る先がないので
+             * 戻るボタンを無効化
+             */
+            backButton.disabled =
+                currentQuestion === 0;
+        }
+
+
+        /* ==========================================
+           Create Choice
+        ========================================== */
+
+        function createChoiceButton(
+            text,
+            choiceIndex,
+            parent
+        ) {
+
+            const button =
+                document.createElement("button");
+
+            button.className = "choice";
+
+            button.textContent = text;
+
+            button.addEventListener(
+                "click",
+                function () {
+
+                    /*
+                     * すでに別の選択肢が
+                     * 選択されていた場合、
+                     * そのハイライトを解除
+                     */
+                    const allChoices =
+                        document.querySelectorAll(
+                            ".choice"
+                        );
+
+                    allChoices.forEach(choice => {
+                        choice.classList.remove(
+                            "selected"
+                        );
+                    });
+
+
+                    /*
+                     * 今回選択した文章を
+                     * ハイライト
+                     */
+                    button.classList.add(
+                        "selected"
+                    );
+
+                    selectedChoice =
+                        choiceIndex;
+
+
+                    /*
+                     * 選択されたので
+                     * 「次へ」を有効化
+                     */
+                    document.getElementById(
+                        "nextButton"
+                    ).disabled = false;
+                }
+            );
+
+            parent.appendChild(button);
+        }
+
+
+        /* ==========================================
+           Next
+        ========================================== */
+
+        function goNext() {
+
+            const question =
+                getCurrentQuestion();
+
+            const answer =
+                getCurrentAnswer();
+
+            const isAnswerer =
+                question.answerRole === playerRole;
+
+
+            /* -------------------------
+               回答しない側
+            ------------------------- */
+
+            if (!isAnswerer) {
+
+                if (
+                    currentQuestion <
+                    questions.length - 1
+                ) {
+
+                    currentQuestion++;
+
+                    renderQuestion();
+
+                } else {
+
+                    finishGame();
+                }
+
+                return;
+            }
+
+
+            /* -------------------------
+               回答する側
+            ------------------------- */
+
+            if (selectedChoice === null) {
+
+                return;
+            }
+
+
+            /*
+             * CSVでは
+             *
+             * correct = 1
+             * correct = 2
+             *
+             * とする
+             */
+            const correctIndex =
+                Number(answer.correct) - 1;
+
+
+            /* -------------------------
+               正解
+            ------------------------- */
+
+            if (
+                selectedChoice ===
+                correctIndex
+            ) {
+
+                showFeedback(
+                    "正解！",
+                    true
+                );
+
+                setTimeout(() => {
+
+                    if (
+                        currentQuestion <
+                        questions.length - 1
+                    ) {
+
+                        currentQuestion++;
+
+                        renderQuestion();
+
+                    } else {
+
+                        finishGame();
+                    }
+
+                }, 700);
+
+
+            /* -------------------------
+               不正解
+            ------------------------- */
+
+            } else {
+
+                showFeedback(
+                    "不正解。もう一度選んでください。",
+                    false
+                );
+
+                /*
+                 * 現在の問題にとどまる
+                 */
+                selectedChoice = null;
+
+                setTimeout(() => {
+
+                    renderQuestion();
+
+                }, 900);
+            }
+        }
+
+
+        /* ==========================================
+           Feedback
+        ========================================== */
+
+        function showFeedback(
+            message,
+            isCorrect
+        ) {
+
+            const feedback =
+                document.getElementById(
+                    "feedback"
+                );
+
+            feedback.textContent =
+                message;
+
+            feedback.className =
+                "feedback " +
+                (
+                    isCorrect
+                        ? "correct"
+                        : "incorrect"
+                );
+        }
+
+
+        /* ==========================================
+           Back
+        ========================================== */
+
+        function goBack() {
+
+            if (currentQuestion <= 0) {
+                return;
+            }
+
+            /*
+             * 1つ前の問題へ戻る。
+             *
+             * A/B間で通信はしない。
+             * 各端末が自分で戻る。
+             */
+            currentQuestion--;
+
+            selectedChoice = null;
+
+            renderQuestion();
+        }
+
+
+        /* ==========================================
+           Finish
+        ========================================== */
+
+        function finishGame() {
+
+            document.getElementById(
+                "gameScreen"
+            ).innerHTML = `
+                <div class="message">
+                    <h1>終了！</h1>
+                    <p>
+                        ゲームが終了しました。
+                    </p>
+                </div>
+            `;
+        }
+
+
+        /* ==========================================
+           Load Data on Start
+        ========================================== */
+
+        loadData();
+
+    </script>
+
+</body>
+</html>
